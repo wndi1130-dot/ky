@@ -89,6 +89,41 @@ test.serial('a `retry.delay` of Infinity is accepted and capped by backoffLimit'
 	t.deepEqual(retryDelays, [1000]);
 });
 
+test.serial('`jitter: true` with an infinite `retry.delay` does not produce NaN when `Math.random()` returns 0', async t => {
+	const retryDelays = captureRetryDelays(t);
+	const originalRandom = Math.random;
+	Math.random = () => 0;
+	t.teardown(() => {
+		Math.random = originalRandom;
+	});
+
+	const bounded = createFetch(status(500), success);
+	await ky('https://example.com', {
+		fetch: bounded.fetch,
+		timeout: false,
+		retry: {
+			limit: 1,
+			delay: () => Number.POSITIVE_INFINITY,
+			backoffLimit: 1000,
+			jitter: true,
+		},
+	});
+
+	const unbounded = createFetch(status(500), success);
+	await ky('https://example.com', {
+		fetch: unbounded.fetch,
+		timeout: false,
+		retry: {
+			limit: 1,
+			delay: () => Number.POSITIVE_INFINITY,
+			backoffLimit: Number.POSITIVE_INFINITY,
+			jitter: true,
+		},
+	});
+
+	t.deepEqual(retryDelays, [1000, 2_147_483_647]);
+});
+
 test.serial('a 429 response without a retry timing header uses the computed delay', async t => {
 	const retryDelays = captureRetryDelays(t);
 	const {fetch} = createFetch(status(429), success);

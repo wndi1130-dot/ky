@@ -695,7 +695,7 @@ export class Ky {
 		}
 
 		let jitteredDelay = retryDelay;
-		if (retry.jitter === true) {
+		if (retry.jitter === true && Number.isFinite(retryDelay)) {
 			jitteredDelay = Math.random() * retryDelay;
 		} else if (typeof retry.jitter === 'function') {
 			jitteredDelay = retry.jitter(retryDelay);
